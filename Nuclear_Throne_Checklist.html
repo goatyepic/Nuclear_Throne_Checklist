@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Nuclear Throne Checklist</title>
+<link rel="icon" type="image/png" href="images/favicon.png">
+<style>
+:root{--bg:#121212;--sf:rgba(30,30,30,.92);--bd:#333;--tx:#f0f0f0;--ac:#2bff00;--gd:#ffd700}
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,sans-serif}
+body{background-color:var(--bg);background-size:cover;background-position:center;background-attachment:fixed;color:var(--tx);display:flex;flex-direction:column;align-items:center;padding:20px;min-height:100vh}
+header{width:100%;max-width:1180px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px;background:var(--sf);padding:14px 20px;border-radius:10px;border:1px solid var(--bd);backdrop-filter:blur(4px)}
+.sub{font-size:.85rem;color:var(--tx);margin-top:2px}
+.sub.ultra{color:var(--ac);font-weight:bold}
+.sub.full{color:var(--gd);font-weight:bold}
+.stats{font-weight:bold;color:var(--ac)}
+button{background:#2c2c2c;color:var(--tx);border:1px solid var(--bd);padding:8px 12px;border-radius:6px;cursor:pointer;font-size:.85rem}
+button:hover{background:#3a3a3a}
+.wrap{width:100%;max-width:1180px;overflow-x:auto;background:var(--sf);padding:15px;border-radius:10px;border:1px solid var(--bd);backdrop-filter:blur(4px)}
+.lay{display:flex;gap:12px;min-width:1010px}
+.lcol{display:grid;grid-template-rows:repeat(16,1fr);gap:6px;width:62px;flex-shrink:0;padding-right:12px;border-right:2px solid #444}
+.grid{display:grid;grid-template-columns:repeat(15,minmax(56px,1fr));grid-template-rows:repeat(16,1fr);gap:6px;flex:1}
+.cell{position:relative;aspect-ratio:1/1;background:#262626;border:2px solid var(--bd);border-radius:6px;cursor:pointer;overflow:hidden;display:flex;align-items:center;justify-content:center;user-select:none}
+.cell.empty{visibility:hidden;pointer-events:none}
+.lcol .cell{background:#1a222d;border-color:#3b4b5e}.cell:hover{border-color:#777}
+.cell img{width:100%;height:100%;object-fit:cover;display:block}
+.num{font-size:.72rem;color:#777;pointer-events:none;text-align:center}
+.cell.chk{border:3px solid var(--ac);box-shadow:0 0 8px rgba(43,255,0,.45)}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1 style="font-size:1.2rem">Nuclear Throne Checklist</h1>
+    <p class="sub" id="pct">0%</p>
+  </div>
+  <div class="stats" id="prog">0 / 233</div>
+  <button id="unchk">Uncheck All</button>
+</header>
+<div class="wrap"><div class="lay"><div class="lcol" id="lc"></div><div class="grid" id="gr"></div></div></div>
+<script>
+const C=15,R=16,T=R*C,K="chk_v9",$=id=>document.getElementById(id);
+const bgNum=Math.floor(Math.random()*9)+1;
+document.body.style.backgroundImage=`linear-gradient(rgba(18,18,18,.45),rgba(18,18,18,.45)),url('images/bg_${bgNum}.png')`;
+const isHidden=(r,c)=>(r===13&&c<3)||((r===14||r===15)&&c<2);
+let chk=JSON.parse(localStorage.getItem(K)||"null")||Array(T).fill(0);
+const validIdx=()=>Array.from({length:T},(_,x)=>x).filter(x=>!isHidden(Math.floor(x/C),x%C));
+const rowDone=r=>{for(let c=0;c<C;c++)if(!isHidden(r,c)&&!chk[r*C+c])return false;return true};
+function bankersRound(n){
+  const f=Math.floor(n),diff=n-f;
+  if(Math.abs(diff-0.5)<1e-9)return(f%2===0)?f:f+1;
+  return Math.round(n);
+}
+function updateStats(){
+  const v=validIdx(),doneCount=v.filter(x=>chk[x]).length;
+  $("prog").textContent=`${doneCount} / ${v.length}`;
+  let pct=0;
+  v.forEach(x=>{
+    if(chk[x]){
+      const r=Math.floor(x/C),c=x%C;
+      pct+=(c<3)?0.2639:0.5277;
+      if(r===8&&c===0)pct+=0.5277;
+    }
+  });
+  for(let r=0;r<R;r++){
+    let hasAny=false;
+    for(let c=0;c<C;c++)if(!isHidden(r,c)&&chk[r*C+c])hasAny=true;
+    if(hasAny)pct+=0.5277;
+  }
+  const rounded=bankersRound(pct);
+  const full=doneCount===v.length;
+  let ultra=true;
+  for(let r=0;r<13;r++)if(!rowDone(r)){ultra=false;break}
+  if(full){
+    $("pct").className="sub full";
+    $("pct").textContent=`TRUE COMPLETION ${rounded}%`;
+  }else if(ultra){
+    $("pct").className="sub ultra";
+    $("pct").textContent=`ULTRA MUTANT ${rounded}%`;
+  }else{
+    $("pct").className="sub";
+    $("pct").textContent=`${rounded}%`;
+  }
+}
+const save=()=>{localStorage.setItem(K,JSON.stringify(chk));document.cookie="s=1;max-age=31536000;path=/";updateStats()};
+const makeImg=(src,fb)=>`<img src="${src}" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><span class="num" style="display:none">${fb}</span>`;
+function draw(){
+  $("lc").innerHTML="";$("gr").innerHTML="";
+  for(let r=0;r<R;r++){
+    const dn=rowDone(r),el=document.createElement("div");
+    el.className="cell"+(dn?" chk":"");
+    el.innerHTML=makeImg(`images/left_${r+1}.png`,`R${r+1}`);
+    el.onclick=()=>{const v=dn?0:1;for(let c=0;c<C;c++)if(!isHidden(r,c))chk[r*C+c]=v;save();draw()};
+    $("lc").appendChild(el);
+  }
+  for(let x=0;x<T;x++){
+    const r=Math.floor(x/C),c=x%C,el=document.createElement("div");
+    if(isHidden(r,c)){el.className="cell empty";$("gr").appendChild(el);continue}
+    el.className="cell"+(chk[x]?" chk":"");
+    el.innerHTML=makeImg(c<2?`images/r${r+1}_c${c+1}.png`:`images/col_${c+1}.png`,`${r+1}-${c+1}`);
+    el.onclick=()=>{chk[x]=chk[x]?0:1;save();draw()};
+    $("gr").appendChild(el);
+  }
+  updateStats();
+}
+$("unchk").onclick=()=>{if(confirm("Uncheck all?")){chk.fill(0);save();draw()}};
+draw();
+</script>
+</body>
+</html>
